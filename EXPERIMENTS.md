@@ -21,7 +21,7 @@ table, marked "no", and the next step builds on the last one that did.
 | 0b | image_size 512 (CPU, lab 5 slides) | four folds fit the lab on a CPU | `configs/reference.yaml` + `image_size: 512` | 0.190 | 0.199 | 0.238 | 0.190 | 0.207 | no |
 | 1 | lr 2e-3 → 1e-3 (at 512 px) | smaller steps should make training less noisy and converge to a better minimum | `configs/lr1e-3.yaml` | 0.1917 | 0.2036 | 0.2376 | 0.1958 | 0.2095 | no |
 | 2 | pretrained ResNet-18 (ImageNet), fine-tuned, 512 px (on top of row 0) | the ImageNet filters already detect edges, strokes and sharpness, so the network learns the task better from 1841 photographs than the SmallCNN trained from scratch | `configs/resnet18.yaml` | 0.1423 | 0.1298 | 0.1668 | 0.1418 | 0.1477 | yes |
-| 3 | | | | | | | | | |
+| 3 | image_size 512 → 768 (on top of row 2) | the label is mostly about fine blur and small type, which shrinking the page to 512 px averages away | `configs/resnet18_768.yaml` | 0.1225 | 0.1291 | 0.1661 | 0.1280 | 0.1394 | yes |
 | 4 | | | | | | | | | |
 
 **Selected submission:** step __, `submissions/<file>.csv`, public RMSE ____,
