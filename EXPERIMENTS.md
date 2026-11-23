@@ -17,7 +17,7 @@ table, marked "no", and the next step builds on the last one that did.
 
 | # | change | why I expected it to help | config | fold 0 | fold 1 | fold 2 | fold 3 | out-of-fold | kept? |
 |---|---|---|---|---|---|---|---|---|---|
-| 0 | the reference (lab 5 slides, not my own run) | | `configs/reference.yaml` | 0.169 | 0.184 | 0.230 | 0.178 | 0.194 | yes |
+| 0 | the reference (my run, RTX 4060, 768 px) | the starting point every step is measured from | `configs/reference.yaml` | 0.1691 | 0.1840 | 0.2299 | 0.1781 | 0.1940 | yes |
 | 0b | image_size 512 (CPU, lab 5 slides) | four folds fit the lab on a CPU | `configs/reference.yaml` + `image_size: 512` | 0.190 | 0.199 | 0.238 | 0.190 | 0.207 | no |
 | 1 | lr 2e-3 → 1e-3 (at 512 px) | smaller steps should make training less noisy and converge to a better minimum | `configs/lr1e-3.yaml` | 0.1917 | 0.2036 | 0.2376 | 0.1958 | 0.2095 | no |
 | 2 | | | | | | | | | |
