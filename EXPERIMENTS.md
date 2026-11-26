@@ -22,7 +22,7 @@ table, marked "no", and the next step builds on the last one that did.
 | 1 | lr 2e-3 → 1e-3 (at 512 px) | smaller steps should make training less noisy and converge to a better minimum | `configs/lr1e-3.yaml` | 0.1917 | 0.2036 | 0.2376 | 0.1958 | 0.2095 | no |
 | 2 | pretrained ResNet-18 (ImageNet), fine-tuned, 512 px (on top of row 0) | the ImageNet filters already detect edges, strokes and sharpness, so the network learns the task better from 1841 photographs than the SmallCNN trained from scratch | `configs/resnet18.yaml` | 0.1423 | 0.1298 | 0.1668 | 0.1418 | 0.1477 | yes |
 | 3 | image_size 512 → 768 (on top of row 2) | the label is mostly about fine blur and small type, which shrinking the page to 512 px averages away | `configs/resnet18_768.yaml` | 0.1225 | 0.1291 | 0.1661 | 0.1280 | 0.1394 | yes |
-| 4 | | | | | | | | | |
+| 4 | head lr 3e-4 → 1e-3, backbone stays at 3e-4 (`lr: 1.0e-3`, `backbone_lr: 0.3`; lab 6 E2, on top of row 3) | the head starts from random weights and needs bigger steps than the pretrained backbone, whose ImageNet filters small steps preserve; at 512 px the course's trial gave 0.141 against 0.148 | `configs/resnet18_768_headlr.yaml` | | | | | | |
 
 **Selected submission:** step __, `submissions/<file>.csv`, public RMSE ____,
 checkpoint `<path or link>`.
