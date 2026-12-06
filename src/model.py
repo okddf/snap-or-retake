@@ -78,6 +78,11 @@ def split_backbone(arch: str, pretrained: bool) -> tuple[nn.Module, nn.Module, i
         trunk = nn.Sequential(net.conv1, net.bn1, net.relu, net.maxpool,
                               net.layer1, net.layer2, net.layer3)
         return trunk, net.layer4, net.fc.in_features        # fc's input width = layer4's channels
+    if arch.startswith(("efficientnet", "convnext")):
+        # lab 6, E3: `features` is a list of stages in both families; the first six are the
+        # trunk, the last stride-32 stages the tail. The classifier (pooling, dropout, Linear)
+        # is cut off; its Linear's input width is the tail's output width (1280 for EfficientNet-B0)
+        return net.features[:6], net.features[6:], net.classifier[-1].in_features
     raise ValueError(f"unknown backbone {arch!r}")
 
 
