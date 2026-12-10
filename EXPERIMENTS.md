@@ -18,7 +18,6 @@ table, marked "no", and the next step builds on the last one that did.
 | # | change | why I expected it to help | config | fold 0 | fold 1 | fold 2 | fold 3 | out-of-fold | kept? |
 |---|---|---|---|---|---|---|---|---|---|
 | 0 | the reference (my run, RTX 4060, 768 px) | the starting point every step is measured from | `configs/reference.yaml` | 0.1691 | 0.1840 | 0.2299 | 0.1781 | 0.1940 | yes |
-| 0b | image_size 512 (CPU, lab 5 slides) | four folds fit the lab on a CPU | `configs/reference.yaml` + `image_size: 512` | 0.190 | 0.199 | 0.238 | 0.190 | 0.207 | no |
 | 1 | lr 2e-3 → 1e-3 (at 512 px) | smaller steps should make training less noisy and converge to a better minimum | `configs/lr1e-3.yaml` | 0.1917 | 0.2036 | 0.2376 | 0.1958 | 0.2095 | no |
 | 2 | pretrained ResNet-18 (ImageNet), fine-tuned, 512 px (on top of row 0) | the ImageNet filters already detect edges, strokes and sharpness, so the network learns the task better from 1841 photographs than the SmallCNN trained from scratch | `configs/resnet18.yaml` | 0.1423 | 0.1298 | 0.1668 | 0.1418 | 0.1477 | yes |
 | 3 | image_size 512 → 768 (on top of row 2) | the label is mostly about fine blur and small type, which shrinking the page to 512 px averages away | `configs/resnet18_768.yaml` | 0.1225 | 0.1291 | 0.1661 | 0.1280 | 0.1394 | yes |
@@ -27,5 +26,7 @@ table, marked "no", and the next step builds on the last one that did.
 | 6 | backbone ResNet-18 → EfficientNet-B0 (ImageNet), with lab 6's learning rate for it, `lr: 3.0e-4 → 1.0e-3`; trunk frozen and 768 px as in row 5 (lab 6 E3, on top of row 5) | EfficientNet-B0 reached higher ImageNet accuracy than ResNet-18 with fewer weights: its depthwise-separable blocks and squeeze-and-excitation look at finer detail per weight, and fine blur on small type is what the label measures. Its last stages end at 1280 channels against ResNet-18's 512, so the mean/max head sees a richer description of the page; at 768 px the course's trial gave 0.135 against ResNet-18's 0.139 | `configs/efficientnet_b0_768.yaml` | 0.1289 | 0.1312 | 0.1342 | 0.1277 | 0.1305 | yes |
 | 7 | backbone EfficientNet-B0 → ConvNeXt-tiny (ImageNet), with lab 6's learning rate for it, `lr: 1.0e-3 → 3.0e-4`; trunk frozen and 768 px as in row 6 (lab 6 E3, on top of row 6) | ConvNeXt-tiny is a modern convolutional network (28 M weights against EfficientNet-B0's 5 M) with clearly higher ImageNet accuracy: its large 7 × 7 depthwise kernels see a wider neighbourhood of each stroke, and LayerNorm instead of BatchNorm makes it indifferent to batch statistics at batch 16. Step 6 showed that a stronger backbone helps even with the trunk frozen, and its tail still learns to read fine blur on small type; at 768 px the course's trial gave 0.121 against EfficientNet-B0's 0.135 | `configs/convnext_tiny_768.yaml` | 0.1404 | 0.1332 | 0.1316 | 0.1220 | 0.1309 | no |
 
-**Selected submission:** step __, `submissions/<file>.csv`, public RMSE ____,
-checkpoint `<path or link>`.
+**Selected submission:** step 6, `submissions/efficientnet_b0_768.csv` (the four
+fold models of `configs/efficientnet_b0_768.yaml` averaged), public RMSE 0.13920,
+checkpoint `models/efficientnet_b0_768/efficientnet_b0_768_fold{0,1,2,3}_seed42.pt`
+(4 × 16346972 bytes, SHA-256 in the README).

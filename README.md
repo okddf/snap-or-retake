@@ -1,3 +1,57 @@
+# Snap or Retake: my solution
+
+The selected submission is **step 6** of [`EXPERIMENTS.md`](EXPERIMENTS.md):
+an ImageNet-pretrained **EfficientNet-B0** (torchvision) with the reference's
+mean + max pooling head, on grey 768 × 768 px pages, its trunk
+(`features[:6]`) frozen so that only the last stages and the head learn. The
+four `group_strict` fold models are averaged at prediction time.
+
+| | out-of-fold RMSE | public leaderboard |
+|---|---|---|
+| the reference | 0.1940 | 0.216 |
+| **selected: step 6, `configs/efficientnet_b0_768.yaml`** | **0.1305** | **0.13920** |
+
+The chain from the reference: pretrained ResNet-18 (0.1477) → 768 px (0.1394)
+→ frozen trunk (0.1348) → EfficientNet-B0 (0.1305). Every step, including
+the ones that did not help, is in `EXPERIMENTS.md` with its config.
+
+The code changes against the reference are in `src/model.py` (`PretrainedCNN`,
+`split_backbone`), `src/optim.py` (a separate learning rate for the head and
+the backbone) and `src/train.py`; `scripts/oof.py` pools the four validation
+files into the out-of-fold RMSE.
+
+## Reproduce the selected submission
+
+Set up Docker, `.env` and `data/raw/` as described in
+[Set it up](#set-it-up) and [The data](#the-data) below, then, from the
+repository root:
+
+```bash
+docker compose run --rm dev python -m src.prepare        # resize once, ~3 min
+docker compose run --rm dev bash -c 'for k in 0 1 2 3; do python -m src.train --fold $k --config configs/efficientnet_b0_768.yaml --out models/efficientnet_b0_768; done'
+docker compose run --rm dev python scripts/oof.py models/efficientnet_b0_768        # out-of-fold RMSE 0.1305
+docker compose run --rm dev python -m src.predict models/efficientnet_b0_768/efficientnet_b0_768_fold0_seed42.pt models/efficientnet_b0_768/efficientnet_b0_768_fold1_seed42.pt models/efficientnet_b0_768/efficientnet_b0_768_fold2_seed42.pt models/efficientnet_b0_768/efficientnet_b0_768_fold3_seed42.pt --out submissions/efficientnet_b0_768.csv
+docker compose run --rm dev python scripts/check_submission.py submissions/efficientnet_b0_768.csv
+```
+
+Training downloads the ImageNet weights once (21 MB) and takes about 11
+minutes for the four folds on an RTX 4060 (8 GB). Prediction makes no network
+call: it uses only the photograph and the checkpoints.
+
+**To predict without training,** skip the `src.train` line: the four
+checkpoints of the selected submission are committed in
+`models/efficientnet_b0_768/`.
+
+| checkpoint | size (bytes) | SHA-256 |
+|---|---|---|
+| `efficientnet_b0_768_fold0_seed42.pt` | 16346972 | `b1ce2979690c1fab557a2f55614be2a701cde6dad095f7386eebae8fa04f8a7d` |
+| `efficientnet_b0_768_fold1_seed42.pt` | 16346972 | `f5f618ffc89c643f245ca2dca65020d454394f8ed9bd3cf4e224888ea7b72663` |
+| `efficientnet_b0_768_fold2_seed42.pt` | 16346972 | `6662f90ebd6d9f3ae357989fa84cb4ed6cb11e4e8fc56a6034685d7123e4f1bd` |
+| `efficientnet_b0_768_fold3_seed42.pt` | 16346972 | `a1f1aa9948efef32569ecbccea0cdfafb6475355ebf437b6083c7eb41283039d` |
+
+The rest of this README is the course's description of the reference
+solution this repository started from.
+
 # The reference solution
 
 This is the model behind the **Reference solution** line on the leaderboard of
