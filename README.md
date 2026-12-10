@@ -1,19 +1,22 @@
 # Snap or Retake: my solution
 
-The selected submission is **step 6** of [`EXPERIMENTS.md`](EXPERIMENTS.md):
+The selected submission is **step 8** of [`EXPERIMENTS.md`](EXPERIMENTS.md):
 an ImageNet-pretrained **EfficientNet-B0** (torchvision) with the reference's
 mean + max pooling head, on grey 768 × 768 px pages, its trunk
-(`features[:6]`) frozen so that only the last stages and the head learn. The
-four `group_strict` fold models are averaged at prediction time.
+(`features[:6]`) frozen so that only the last stages and the head learn,
+trained with mirror and shifts of up to 32 px. The four `group_strict` fold
+models are averaged at prediction time.
 
 | | out-of-fold RMSE | public leaderboard |
 |---|---|---|
 | the reference | 0.1940 | 0.216 |
-| **selected: step 6, `configs/efficientnet_b0_768.yaml`** | **0.1305** | **0.13920** |
+| step 6, `configs/efficientnet_b0_768.yaml` | 0.1305 | 0.13920 |
+| **selected: step 8, `configs/efficientnet_b0_768_shift32.yaml`** | **0.1291** | **0.13856** |
 
 The chain from the reference: pretrained ResNet-18 (0.1477) → 768 px (0.1394)
-→ frozen trunk (0.1348) → EfficientNet-B0 (0.1305). Every step, including
-the ones that did not help, is in `EXPERIMENTS.md` with its config.
+→ frozen trunk (0.1348) → EfficientNet-B0 (0.1305) → shifts of up to 32 px
+(0.1291). Every step, including the ones that did not help, is in
+`EXPERIMENTS.md` with its config.
 
 The code changes against the reference are in `src/model.py` (`PretrainedCNN`,
 `split_backbone`), `src/optim.py` (a separate learning rate for the head and
@@ -28,26 +31,32 @@ repository root:
 
 ```bash
 docker compose run --rm dev python -m src.prepare        # resize once, ~3 min
-docker compose run --rm dev bash -c 'for k in 0 1 2 3; do python -m src.train --fold $k --config configs/efficientnet_b0_768.yaml --out models/efficientnet_b0_768; done'
-docker compose run --rm dev python scripts/oof.py models/efficientnet_b0_768        # out-of-fold RMSE 0.1305
-docker compose run --rm dev python -m src.predict models/efficientnet_b0_768/efficientnet_b0_768_fold0_seed42.pt models/efficientnet_b0_768/efficientnet_b0_768_fold1_seed42.pt models/efficientnet_b0_768/efficientnet_b0_768_fold2_seed42.pt models/efficientnet_b0_768/efficientnet_b0_768_fold3_seed42.pt --out submissions/efficientnet_b0_768.csv
-docker compose run --rm dev python scripts/check_submission.py submissions/efficientnet_b0_768.csv
+docker compose run --rm dev bash -c 'for k in 0 1 2 3; do python -m src.train --fold $k --config configs/efficientnet_b0_768_shift32.yaml --out models/efficientnet_b0_768_shift32; done'
+docker compose run --rm dev python scripts/oof.py models/efficientnet_b0_768_shift32        # out-of-fold RMSE 0.1291
+docker compose run --rm dev python -m src.predict models/efficientnet_b0_768_shift32/efficientnet_b0_768_fold0_seed42.pt models/efficientnet_b0_768_shift32/efficientnet_b0_768_fold1_seed42.pt models/efficientnet_b0_768_shift32/efficientnet_b0_768_fold2_seed42.pt models/efficientnet_b0_768_shift32/efficientnet_b0_768_fold3_seed42.pt --out submissions/efficientnet_b0_768_shift32.csv
+docker compose run --rm dev python scripts/check_submission.py submissions/efficientnet_b0_768_shift32.csv
 ```
 
-Training downloads the ImageNet weights once (21 MB) and takes about 11
-minutes for the four folds on an RTX 4060 (8 GB). Prediction makes no network
-call: it uses only the photograph and the checkpoints.
+The checkpoint files are named after the network and the image size
+(`efficientnet_b0_768_fold<k>_seed42.pt`); the `--out` folder tells the steps
+apart. Training downloads the ImageNet weights once (21 MB) and takes about
+11 minutes for the four folds on an RTX 4060 (8 GB). Prediction makes no
+network call: it uses only the photograph and the checkpoints.
 
 **To predict without training,** skip the `src.train` line: the four
 checkpoints of the selected submission are committed in
-`models/efficientnet_b0_768/`.
+`models/efficientnet_b0_768_shift32/`.
 
 | checkpoint | size (bytes) | SHA-256 |
 |---|---|---|
-| `efficientnet_b0_768_fold0_seed42.pt` | 16346972 | `b1ce2979690c1fab557a2f55614be2a701cde6dad095f7386eebae8fa04f8a7d` |
-| `efficientnet_b0_768_fold1_seed42.pt` | 16346972 | `f5f618ffc89c643f245ca2dca65020d454394f8ed9bd3cf4e224888ea7b72663` |
-| `efficientnet_b0_768_fold2_seed42.pt` | 16346972 | `6662f90ebd6d9f3ae357989fa84cb4ed6cb11e4e8fc56a6034685d7123e4f1bd` |
-| `efficientnet_b0_768_fold3_seed42.pt` | 16346972 | `a1f1aa9948efef32569ecbccea0cdfafb6475355ebf437b6083c7eb41283039d` |
+| `efficientnet_b0_768_fold0_seed42.pt` | 16346972 | `aeecede641dbfe7785f90944bc8c4ebd9dae534f201f7e4d530ff4857140eb2a` |
+| `efficientnet_b0_768_fold1_seed42.pt` | 16346972 | `1e75536d6fa455649f542a310f5232cc4dc77cb4c59bffd4fdb20134c3925f5f` |
+| `efficientnet_b0_768_fold2_seed42.pt` | 16346972 | `373c910ed6aa57c7ab927f088708b0dd78efa8cf4a0c8d8f21db0ecb7a7ff77b` |
+| `efficientnet_b0_768_fold3_seed42.pt` | 16346972 | `24e558c258ead7a825f2d665423e75cc50cb79cdee63424bac03f5dea6cdd31e` |
+
+Step 6's checkpoints (the earlier submission) stay committed in
+`models/efficientnet_b0_768/`; their checksums are in the git history of this
+README.
 
 The rest of this README is the course's description of the reference
 solution this repository started from.
